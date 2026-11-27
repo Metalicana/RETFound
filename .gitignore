@@ -178,3 +178,13 @@ Datasets/*
 
 equi-agent/outputs/
 equi-agent/VisionAgent/MIRAGE/
+
+# Local downloaded-asset architecture figure and its build helpers
+/equi-agent/docs/paper_figures/architecture_downloaded_20261105/
+/equi-agent/scripts/build_retinagent_architecture_downloaded.py
+/equi-agent/tests/test_architecture_downloaded.py
+
+# Local downloaded-asset counterfactual figure and its build helpers
+/equi-agent/docs/paper_figures/counterfactual_downloaded_20261105/
+/equi-agent/scripts/build_retinagent_counterfactual_downloaded.py
+/equi-agent/tests/test_counterfactual_downloaded.py
