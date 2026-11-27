@@ -132,6 +132,22 @@ class DatasetIntegrityTests(unittest.TestCase):
         self.assertIsNone(audit.label("not a label", "amd"))
         self.assertIsNone(audit.label(3, "amd"))
 
+    def test_explicit_refuge_test_images_layout(self):
+        row = case("refuge", "T0001", 0)
+        row["manifest_image_path"] = "data_refuge/Test/T0001.jpg"
+        roots = dict(refuge=self.root / "legacy", refuge_images=self.root / "REFUGE2/test/images")
+        self.assertEqual(audit.resolve_path(row, roots), roots["refuge_images"] / "T0001.jpg")
+        del roots["refuge_images"]
+        self.assertEqual(audit.resolve_path(row, roots), roots["refuge"] / "Test/T0001.jpg")
+
+    def test_explicit_refuge_layout_keeps_identity_validation(self):
+        row = case("refuge", "T0001", 0)
+        roots = dict(refuge=self.root, refuge_images=self.root / "test/images")
+        for path in ("data_refuge/Test/T0002.jpg", "data_refuge/../Test/T0001.jpg"):
+            row["manifest_image_path"] = path
+            with self.assertRaises(ValueError):
+                audit.resolve_path(row, roots)
+
 
 if __name__ == "__main__":
     unittest.main()

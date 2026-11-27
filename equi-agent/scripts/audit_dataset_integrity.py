@@ -128,7 +128,7 @@ def prepare(repo, source, out):
                    files={name: sha256(out / name) for name in ("cases.csv", "audit_dataset_integrity.py")},
                    label_mapping_source="equi-agent/scripts/build_manifests.py:normalize_binary_label; numeric labels limited to 0/1")
     (out / "bundle.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    archive = out.parent / "dataset_integrity_20261126.tar.gz"
+    archive = out.parent / f"{out.parent.name}.tar.gz"
     with tarfile.open(archive, "x:gz") as handle:
         for path in sorted(out.iterdir()):
             handle.add(path, arcname=f"bundle/{path.name}", recursive=False)
@@ -163,6 +163,8 @@ def resolve_path(row, roots):
     relative = Path(*parts[parts.index(prefix) + 1:])
     if relative.is_absolute() or ".." in relative.parts or relative.stem != key:
         raise ValueError(f"Unsafe or mismatched case path: {relative}")
+    if task == "refuge" and roots.get("refuge_images") is not None:
+        return roots["refuge_images"] / relative.name
     return roots[task] / relative
 
 
@@ -415,6 +417,8 @@ def main():
     parser.add_argument("--fairvision-root", type=Path, default=Path("Datasets/FairVision"))
     parser.add_argument("--drishti-root", type=Path, default=Path("OphthalmicAgent/data_drishti"))
     parser.add_argument("--refuge-root", type=Path, default=Path("OphthalmicAgent/data_refuge"))
+    parser.add_argument("--refuge-images-dir", type=Path,
+                        help="Explicit directory containing T0001.jpg etc.; overrides the legacy REFUGE root layout")
     parser.add_argument("--tasks", nargs="+", choices=tuple(TASKS) + ("drishti", "refuge"))
     parser.add_argument("--max-uncompressed-mb", type=int, default=512)
     args = parser.parse_args()
@@ -426,6 +430,8 @@ def main():
     rows, receipt = verify_bundle(bundle)
     rows = [r for r in rows if not args.tasks or r["task"] in args.tasks]
     roots = {k: (repo / getattr(args, f"{k}_root").expanduser()).resolve() for k in ("fairvision", "drishti", "refuge")}
+    if args.refuge_images_dir is not None:
+        roots["refuge_images"] = (repo / args.refuge_images_dir.expanduser()).resolve()
     if args.max_uncompressed_mb <= 0:
         parser.error("--max-uncompressed-mb must be positive")
     if args.stage == "preflight":
